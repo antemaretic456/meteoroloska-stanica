@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="hr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+content="width=device-width, initial-scale=1.0">
+
+<title>Meteorološka stanica</title>
+
+<style>
+body {
+  font-family: Arial, sans-serif;
+  background: #0f172a;
+  color: white;
+  text-align: center;
+  margin: 0;
+  padding: 20px;
+}
+
+h1 {
+  margin-bottom: 5px;
+}
+
+.podnaslov {
+  color: #94a3b8;
+}
+
+.kartice {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin: 30px auto;
+}
+
+.kartica {
+  background: #1e293b;
+  border-radius: 20px;
+  padding: 25px;
+  width: 280px;
+  box-sizing: border-box;
+}
+
+.vrijednost {
+  font-size: 50px;
+  font-weight: bold;
+}
+
+#temperatura {
+  color: #fb923c;
+}
+
+#tlak {
+  color: #38bdf8;
+}
+
+#vrijeme, #status {
+  color: #94a3b8;
+}
+
+iframe {
+  width: 100%;
+  max-width: 650px;
+  height: 300px;
+  border: none;
+  border-radius: 15px;
+  margin: 10px 0;
+  background: white;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Meteorološka stanica</h1>
+<p class="podnaslov">ESP32 + BMP280</p>
+
+<div class="kartice">
+
+  <div class="kartica">
+    <h2>🌡️ Temperatura</h2>
+    <div class="vrijednost" id="temperatura">
+      -- °C
+    </div>
+  </div>
+
+  <div class="kartica">
+    <h2>Atmosferski tlak</h2>
+    <div class="vrijednost" id="tlak">
+      -- hPa
+    </div>
+  </div>
+
+</div>
+
+<p id="vrijeme">Učitavanje podataka...</p>
+<p id="status"></p>
+
+<h2>Graf temperature</h2>
+<iframe id="grafTemp"></iframe>
+
+<h2>Graf atmosferskog tlaka</h2>
+<iframe id="grafTlak"></iframe>
+
+<script>
+
+const channelID = 3619074;
+
+const url =
+  `https://api.thingspeak.com/channels/${channelID}/feeds/last.json`;
+
+async function osvjezi() {
+
+  try {
+
+    const odgovor = await fetch(url, {
+      cache: "no-store"
+    });
+
+    if (!odgovor.ok) {
+      throw new Error("Greška");
+    }
+
+    const podaci = await odgovor.json();
+
+    if (podaci.field1 == null ||
+        podaci.field2 == null) {
+      throw new Error("Nema mjerenja");
+    }
+
+    document.getElementById("temperatura")
+      .textContent =
+      Number(podaci.field1).toFixed(1) + " °C";
+
+    document.getElementById("tlak")
+      .textContent =
+      Number(podaci.field2).toFixed(1) + " hPa";
+
+    const datum = new Date(podaci.created_at);
+
+    document.getElementById("vrijeme")
+      .textContent = "Zadnje mjerenje: " +
+      datum.toLocaleString("hr-HR");
+
+    const starost = Date.now() - datum.getTime();
+
+    document.getElementById("status")
+      .textContent = starost < 180000
+      ? "🟢 Stanica aktivna"
+      : "🔴 Nema novih mjerenja";
+
+  } catch (greska) {
+
+    document.getElementById("status")
+      .textContent = "Greška pri učitavanju podataka";
+
+  }
+}
+
+document.getElementById("grafTemp").src =
+  `https://thingspeak.com/channels/${channelID}/charts/1?dynamic=true&results=1440&type=line&title=Temperatura&yaxis=°C`;
+
+document.getElementById("grafTlak").src =
+  `https://thingspeak.com/channels/${channelID}/charts/2?dynamic=true&results=1440&type=line&title=Atmosferski+tlak&yaxis=hPa`;
+
+osvjezi();
+setInterval(osvjezi, 15000);
+
+</script>
+
+</body>
+</html>
