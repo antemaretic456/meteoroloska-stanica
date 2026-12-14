@@ -1,9 +1,9 @@
+
 <!DOCTYPE html>
 <html lang="hr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport"
-content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>Meteorološka stanica</title>
 
@@ -37,7 +37,8 @@ h1 {
   background: #1e293b;
   border-radius: 20px;
   padding: 25px;
-  width: 280px;
+  width: 380px;
+  max-width: 100%;
   box-sizing: border-box;
 }
 
@@ -54,13 +55,41 @@ h1 {
   color: #38bdf8;
 }
 
+.statistika {
+  display: flex;
+  justify-content: space-around;
+  gap: 8px;
+  margin-top: 20px;
+  padding-top: 20px;
+  border-top: 1px solid #475569;
+  font-size: 14px;
+}
+
+.statistika h3 {
+  font-size: 21px;
+  margin-top: 10px;
+  margin-bottom: 0;
+}
+
+.minimum {
+  color: #38bdf8;
+}
+
+.prosjek {
+  color: #4ade80;
+}
+
+.maksimum {
+  color: #f87171;
+}
+
 #vrijeme, #status {
   color: #94a3b8;
 }
 
 iframe {
   width: 100%;
-  max-width: 650px;
+  max-width: 750px;
   height: 300px;
   border: none;
   border-radius: 15px;
@@ -79,13 +108,36 @@ iframe {
 
   <div class="kartica">
     <h2>🌡️ Temperatura</h2>
+
     <div class="vrijednost" id="temperatura">
       -- °C
+    </div>
+
+    <p class="podnaslov">Današnje vrijednosti</p>
+
+    <div class="statistika">
+
+      <div class="minimum">
+        Minimum
+        <h3 id="minTemp">-- °C</h3>
+      </div>
+
+      <div class="prosjek">
+        Prosjek
+        <h3 id="avgTemp">-- °C</h3>
+      </div>
+
+      <div class="maksimum">
+        Maksimum
+        <h3 id="maxTemp">-- °C</h3>
+      </div>
+
     </div>
   </div>
 
   <div class="kartica">
     <h2>Atmosferski tlak</h2>
+
     <div class="vrijednost" id="tlak">
       -- hPa
     </div>
@@ -96,29 +148,35 @@ iframe {
 <p id="vrijeme">Učitavanje podataka...</p>
 <p id="status"></p>
 
-<h2>Graf temperature</h2>
+<h2>Temperatura – posljednja 24 sata</h2>
 <iframe id="grafTemp"></iframe>
 
-<h2>Graf atmosferskog tlaka</h2>
+<h2>Atmosferski tlak – posljednja 24 sata</h2>
 <iframe id="grafTlak"></iframe>
 
 <script>
 
-const channelID = 3619074;
+// OVDJE UPISI SVOJ THINGSPEAK CHANNEL ID
 
-const url =
-  `https://api.thingspeak.com/channels/${channelID}/feeds/last.json`;
+const channelID = 3619061;
+
+const baza =
+  `https://api.thingspeak.com/channels/${channelID}`;
+
+
+// TRENUTNA TEMPERATURA I TLAK
 
 async function osvjezi() {
 
   try {
 
-    const odgovor = await fetch(url, {
-      cache: "no-store"
-    });
+    const odgovor = await fetch(
+      `${baza}/feeds/last.json`,
+      { cache: "no-store" }
+    );
 
     if (!odgovor.ok) {
-      throw new Error("Greška");
+      throw new Error("Greska");
     }
 
     const podaci = await odgovor.json();
@@ -140,7 +198,9 @@ async function osvjezi() {
 
     document.getElementById("vrijeme")
       .textContent = "Zadnje mjerenje: " +
-      datum.toLocaleString("hr-HR");
+      datum.toLocaleString("hr-HR", {
+        timeZone: "Europe/Zagreb"
+      });
 
     const starost = Date.now() - datum.getTime();
 
@@ -157,14 +217,107 @@ async function osvjezi() {
   }
 }
 
+
+// DNEVNI MINIMUM, PROSJEK I MAKSIMUM
+
+async function dnevnaStatistika() {
+
+  try {
+
+    const sada = new Date();
+
+    const danas = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Europe/Zagreb",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(sada);
+
+    const pocetak = danas + " 00:00:00";
+
+    const adresa =
+      `${baza}/fields/1.json?start=${encodeURIComponent(pocetak)}&timezone=Europe%2FZagreb&results=8000`;
+
+    const odgovor = await fetch(adresa, {
+      cache: "no-store"
+    });
+
+    if (!odgovor.ok) {
+      throw new Error("Greska");
+    }
+
+    const podaci = await odgovor.json();
+
+    const temperature = podaci.feeds
+      .filter(x => x.field1 != null &&
+        String(x.field1).trim() !== "")
+      .map(x => Number(x.field1))
+      .filter(x => Number.isFinite(x));
+
+    if (temperature.length === 0) {
+
+      document.getElementById("minTemp")
+        .textContent = "-- °C";
+
+      document.getElementById("avgTemp")
+        .textContent = "-- °C";
+
+      document.getElementById("maxTemp")
+        .textContent = "-- °C";
+
+      return;
+    }
+
+    const minimum = Math.min(...temperature);
+
+    const maksimum = Math.max(...temperature);
+
+    const prosjek =
+      temperature.reduce((a, b) => a + b, 0)
+      / temperature.length;
+
+    document.getElementById("minTemp")
+      .textContent = minimum.toFixed(1) + " °C";
+
+    document.getElementById("avgTemp")
+      .textContent = prosjek.toFixed(1) + " °C";
+
+    document.getElementById("maxTemp")
+      .textContent = maksimum.toFixed(1) + " °C";
+
+  } catch (greska) {
+
+    console.log(greska);
+
+    document.getElementById("minTemp")
+      .textContent = "-- °C";
+
+    document.getElementById("avgTemp")
+      .textContent = "-- °C";
+
+    document.getElementById("maxTemp")
+      .textContent = "-- °C";
+
+  }
+}
+
+
+// GRAFIKONI
+
 document.getElementById("grafTemp").src =
-  `https://thingspeak.com/channels/${channelID}/charts/1?dynamic=true&results=1440&type=line&title=Temperatura&yaxis=°C`;
+  `https://thingspeak.com/channels/${channelID}/charts/1?dynamic=true&days=1&type=line&title=Temperatura&yaxis=%C2%B0C&color=%23f97316`;
 
 document.getElementById("grafTlak").src =
-  `https://thingspeak.com/channels/${channelID}/charts/2?dynamic=true&results=1440&type=line&title=Atmosferski+tlak&yaxis=hPa`;
+  `https://thingspeak.com/channels/${channelID}/charts/2?dynamic=true&days=1&type=line&title=Atmosferski+tlak&yaxis=hPa&color=%230ea5e9`;
+
+
+// AUTOMATSKO OSVJEZAVANJE
 
 osvjezi();
+dnevnaStatistika();
+
 setInterval(osvjezi, 15000);
+setInterval(dnevnaStatistika, 60000);
 
 </script>
 
