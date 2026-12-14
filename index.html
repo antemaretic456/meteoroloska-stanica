@@ -5,727 +5,454 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>Meteorološka stanica</title>
+<title>Meteorološka stanica Dicmo</title>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
 <style>
-
-* {
-  box-sizing: border-box;
-}
-
 body {
-  font-family: Arial, sans-serif;
-  background: #0f172a;
-  color: white;
-  text-align: center;
-  margin: 0;
-  padding: 20px;
-}
-
-h1 {
-  margin-bottom: 5px;
-}
-
-.podnaslov {
-  color: #94a3b8;
+    background: #101827;
+    color: white;
+    font-family: Arial, sans-serif;
+    text-align: center;
+    margin: 0;
+    padding: 20px;
 }
 
 .kartice {
-  display: flex;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 20px;
-  margin: 30px auto;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 15px;
 }
 
 .kartica {
-  background: #1e293b;
-  border-radius: 20px;
-  padding: 25px;
-  width: 380px;
-  max-width: 100%;
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 20px;
+    flex: 1;
+    min-width: 220px;
 }
 
 .vrijednost {
-  font-size: 50px;
-  font-weight: bold;
+    font-size: 38px;
+    font-weight: bold;
+    margin: 15px 0;
 }
 
-#temperatura {
-  color: #ffffff;
-}
-
-#tlak {
-  color: #38bdf8;
-}
-
-.statistika {
-  display: flex;
-  justify-content: space-around;
-  gap: 8px;
-  padding-top: 20px;
-  border-top: 1px solid #475569;
-  font-size: 14px;
-}
-
-.statistika h3 {
-  font-size: 20px;
-  margin-top: 10px;
-  margin-bottom: 0;
-}
-
-.minimum {
-  color: #38bdf8;
-}
-
-.prosjek {
-  color: #4ade80;
-}
-
-.maksimum {
-  color: #f87171;
-}
-
-#vrijeme, #status, #grafStatus {
-  color: #94a3b8;
-  font-size: 14px;
-}
-
-.graf {
-  background: #1e293b;
-  border-radius: 20px;
-  padding: 20px;
-  max-width: 1100px;
-  margin: 20px auto;
-}
-
-.platno {
-  position: relative;
-  height: 320px;
-  width: 100%;
+.grafikon {
+    background: #1e293b;
+    border-radius: 12px;
+    padding: 15px;
+    margin: 20px auto;
+    max-width: 1100px;
+    height: 300px;
 }
 
 button {
-  background: #334155;
-  color: white;
-  border: none;
-  padding: 12px 20px;
-  margin: 4px;
-  border-radius: 10px;
-  cursor: pointer;
-  font-size: 15px;
+    background: #334155;
+    color: white;
+    border: none;
+    padding: 12px 20px;
+    margin: 5px;
+    border-radius: 6px;
+    cursor: pointer;
 }
 
 button:hover {
-  background: #475569;
+    background: #475569;
 }
 
-button.aktivno {
-  background: #ffffff;
-  color: #0f172a;
+#status {
+    color: #94a3b8;
+    font-size: 14px;
 }
-
-@media (max-width: 600px) {
-  body {
-    padding: 10px;
-  }
-
-  .graf {
-    padding: 12px;
-  }
-
-  .platno {
-    height: 260px;
-  }
-
-  .vrijednost {
-    font-size: 42px;
-  }
-}
-
 </style>
 </head>
 
 <body>
 
-<h1>Meteorološka stanica</h1>
-<p class="podnaslov">ESP32 + BMP280</p>
+<h1>Meteorološka stanica Dicmo</h1>
+<p>Nadmorska visina: 350 m</p>
 
 <div class="kartice">
 
-  <div class="kartica">
-
-    <h2>🌡️ Temperatura</h2>
-
-    <div class="vrijednost" id="temperatura">
-      -- °C
+    <div class="kartica">
+        Temperatura zraka
+        <div class="vrijednost" id="temperatura">--</div>
     </div>
 
-    <p class="podnaslov">Današnje vrijednosti</p>
-
-    <div class="statistika">
-
-      <div class="minimum">
-        Minimum
-        <h3 id="minTemp">-- °C</h3>
-      </div>
-
-      <div class="prosjek">
-        Prosjek
-        <h3 id="avgTemp">-- °C</h3>
-      </div>
-
-      <div class="maksimum">
-        Maksimum
-        <h3 id="maxTemp">-- °C</h3>
-      </div>
-
+    <div class="kartica">
+        Tlak na razini mora
+        <div class="vrijednost" id="relativniTlak">--</div>
     </div>
 
-  </div>
-
-  <div class="kartica">
-
-    <h2>Atmosferski tlak</h2>
-
-    <div class="vrijednost" id="tlak">
-      -- hPa
+    <div class="kartica">
+        Izmjereni tlak
+        <div class="vrijednost" id="apsolutniTlak">--</div>
     </div>
-
-  </div>
 
 </div>
 
-<p id="vrijeme">Učitavanje podataka...</p>
-<p id="status"></p>
+<h2>Dnevna statistika temperature</h2>
+
+<div class="kartice">
+
+    <div class="kartica">
+        Minimalna temperatura
+        <div class="vrijednost" id="minimum">--</div>
+    </div>
+
+    <div class="kartica">
+        Srednja temperatura
+        <div class="vrijednost" id="prosjek">--</div>
+    </div>
+
+    <div class="kartica">
+        Maksimalna temperatura
+        <div class="vrijednost" id="maksimum">--</div>
+    </div>
+
+</div>
+
+<p id="status">Učitavanje podataka...</p>
 
 <h2>Povijest mjerenja</h2>
 
-<div>
-  <button class="aktivno" data-dani="1"
-    onclick="promijeniRazdoblje(1)">
-    24 sata
-  </button>
+<button onclick="promijeniPeriod(1)">24 sata</button>
+<button onclick="promijeniPeriod(7)">7 dana</button>
+<button onclick="promijeniPeriod(30)">30 dana</button>
 
-  <button data-dani="7"
-    onclick="promijeniRazdoblje(7)">
-    7 dana
-  </button>
-
-  <button data-dani="30"
-    onclick="promijeniRazdoblje(30)">
-    30 dana
-  </button>
+<div class="grafikon">
+    <canvas id="grafTemperatura"></canvas>
 </div>
 
-<p id="grafStatus"></p>
-
-<div class="graf">
-  <h2>Temperatura (°C)</h2>
-
-  <div class="platno">
-    <canvas id="grafTemp"></canvas>
-  </div>
-</div>
-
-<div class="graf">
-  <h2>Atmosferski tlak (hPa)</h2>
-
-  <div class="platno">
+<div class="grafikon">
     <canvas id="grafTlak"></canvas>
-  </div>
 </div>
 
 <script>
 
-// THINGSPEAK POSTAVKE
-
 const channelID = 3619074;
+const nadmorskaVisina = 350;
 
-const baza =
-  `https://api.thingspeak.com/channels/${channelID}`;
+const poljeTemperature = "field1";
+const poljeTlaka = "field2";
 
-let razdoblje = 1;
-let grafTemperature;
-let grafTlaka;
-let zahtjevGrafa = 0;
+const api = `https://api.thingspeak.com/channels/${channelID}/feeds`;
 
+let period = 1;
+let grafTemperatura;
+let grafTlak;
 
-// POMOCNE FUNKCIJE
+// Pretvaranje izmjerenog tlaka u tlak na razini mora
 
-function broj(vrijednost) {
-  if (vrijednost == null ||
-      String(vrijednost).trim() === "") {
-    return null;
-  }
+function korigirajTlak(p, t) {
 
-  const n = Number(vrijednost);
-
-  return Number.isFinite(n) ? n : null;
-}
-
-function prikazi(id, vrijednost, jedinica) {
-  document.getElementById(id).textContent =
-    vrijednost === null
-    ? "-- " + jedinica
-    : vrijednost.toFixed(1) + " " + jedinica;
-}
-
-function datumHR(datum) {
-  return new Intl.DateTimeFormat("sv-SE", {
-    timeZone: "Europe/Zagreb",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit"
-  }).format(new Date(datum));
-}
-
-async function dohvati(url) {
-  const odgovor = await fetch(url, {
-    cache: "no-store"
-  });
-
-  if (!odgovor.ok) {
-    throw new Error("HTTP " + odgovor.status);
-  }
-
-  return odgovor.json();
-}
-
-
-// TRENUTNA TEMPERATURA I TLAK
-
-async function osvjezi() {
-
-  try {
-
-    const podaci = await dohvati(
-      `${baza}/feeds/last.json`
+    return p * Math.pow(
+        1 - (0.0065 * nadmorskaVisina) /
+        (t + 273.15 + 0.0065 * nadmorskaVisina),
+        -5.257
     );
 
-    prikazi("temperatura",
-      broj(podaci.field1), "°C");
-
-    prikazi("tlak",
-      broj(podaci.field2), "hPa");
-
-    const datum = new Date(podaci.created_at);
-
-    document.getElementById("vrijeme")
-      .textContent = "Zadnje mjerenje: " +
-      datum.toLocaleString("hr-HR", {
-        timeZone: "Europe/Zagreb"
-      });
-
-    const starost = Date.now() - datum.getTime();
-
-    document.getElementById("status")
-      .textContent = starost < 180000
-      ? "🟢 Stanica aktivna"
-      : "🔴 Nema novih mjerenja";
-
-  } catch (greska) {
-
-    document.getElementById("status")
-      .textContent = "Greška pri učitavanju podataka";
-
-    console.error(greska);
-  }
 }
 
+// Provjera valjanosti mjerenja
 
-// DNEVNI MINIMUM, PROSJEK I MAKSIMUM
+function broj(v) {
+    return v === null || v === undefined || v === ""
+        ? NaN : Number(v);
+}
+
+// Učitavanje trenutačnih vrijednosti
+
+async function trenutnoStanje() {
+
+    try {
+
+        const odgovor = await fetch(
+            `${api}/last.json`
+        );
+
+        if (!odgovor.ok) throw new Error();
+
+        const podaci = await odgovor.json();
+
+        const t = broj(podaci[poljeTemperature]);
+        const p = broj(podaci[poljeTlaka]);
+
+        if (!Number.isFinite(t) ||
+            !Number.isFinite(p)) throw new Error();
+
+        const p0 = korigirajTlak(p, t);
+
+        document.getElementById("temperatura").innerText =
+            t.toFixed(1) + " °C";
+
+        document.getElementById("apsolutniTlak").innerText =
+            p.toFixed(1) + " hPa";
+
+        document.getElementById("relativniTlak").innerText =
+            p0.toFixed(1) + " hPa";
+
+        document.getElementById("status").innerText =
+            "Zadnje mjerenje: " +
+            new Date(podaci.created_at).toLocaleString(
+                "hr-HR", {timeZone: "Europe/Zagreb"}
+            );
+
+    } catch (greska) {
+
+        document.getElementById("status").innerText =
+            "Greška pri učitavanju podataka.";
+
+    }
+
+}
+
+// Dnevni minimum, maksimum i prosjek
 
 async function dnevnaStatistika() {
 
-  try {
+    try {
 
-    const danas = datumHR(new Date());
+        const odgovor = await fetch(
+            `${api}.json?days=1&results=8000`
+        );
 
-    const podaci = await dohvati(
-      `${baza}/fields/1.json?days=2&results=8000`
-    );
+        if (!odgovor.ok) throw new Error();
 
-    const temperature = podaci.feeds
-      .filter(x => datumHR(x.created_at) === danas)
-      .map(x => broj(x.field1))
-      .filter(x => x !== null);
+        const podaci = await odgovor.json();
 
-    if (temperature.length === 0) {
+        const danas = new Date().toLocaleDateString(
+            "hr-HR", {timeZone: "Europe/Zagreb"}
+        );
 
-      prikazi("minTemp", null, "°C");
-      prikazi("avgTemp", null, "°C");
-      prikazi("maxTemp", null, "°C");
+        const temperature = podaci.feeds
+            .filter(f =>
+                new Date(f.created_at).toLocaleDateString(
+                    "hr-HR", {timeZone: "Europe/Zagreb"}
+                ) === danas
+            )
+            .map(f => broj(f[poljeTemperature]))
+            .filter(v => Number.isFinite(v));
 
-      return;
+        if (temperature.length === 0) return;
+
+        const min = Math.min(...temperature);
+        const max = Math.max(...temperature);
+
+        const avg = temperature.reduce(
+            (a, b) => a + b, 0
+        ) / temperature.length;
+
+        document.getElementById("minimum").innerText =
+            min.toFixed(1) + " °C";
+
+        document.getElementById("maksimum").innerText =
+            max.toFixed(1) + " °C";
+
+        document.getElementById("prosjek").innerText =
+            avg.toFixed(1) + " °C";
+
+    } catch (greska) {
+
+        console.log("Greška dnevne statistike");
+
     }
 
-    const minimum = Math.min(...temperature);
-
-    const maksimum = Math.max(...temperature);
-
-    const prosjek =
-      temperature.reduce((a, b) => a + b, 0)
-      / temperature.length;
-
-    prikazi("minTemp", minimum, "°C");
-    prikazi("avgTemp", prosjek, "°C");
-    prikazi("maxTemp", maksimum, "°C");
-
-  } catch (greska) {
-
-    console.error(greska);
-
-    prikazi("minTemp", null, "°C");
-    prikazi("avgTemp", null, "°C");
-    prikazi("maxTemp", null, "°C");
-  }
 }
 
+// Postavke izgleda grafikona
 
-// IZRADA CHART.JS GRAFIKONA
+function napraviGraf(id, oznake, vrijednosti,
+                     naziv, boja, pozadina) {
 
-function napraviGraf(id, naziv, boja, jedinica) {
+    return new Chart(document.getElementById(id), {
 
-  return new Chart(document.getElementById(id), {
+        type: "line",
 
-    type: "line",
+        data: {
+            labels: oznake,
 
-    data: {
-
-      datasets: [{
-
-        label: naziv,
-
-        data: [],
-
-        borderColor: boja,
-
-        backgroundColor: function(context) {
-
-          const chart = context.chart;
-          const ctx = chart.ctx;
-          const area = chart.chartArea;
-
-          if (!area) {
-            return boja + "20";
-          }
-
-          const gradient = ctx.createLinearGradient(
-            0, area.top, 0, area.bottom
-          );
-
-          gradient.addColorStop(0, boja + "40");
-          gradient.addColorStop(1, boja + "00");
-
-          return gradient;
+            datasets: [{
+                label: naziv,
+                data: vrijednosti,
+                borderColor: boja,
+                backgroundColor: pozadina,
+                borderWidth: 1,
+                tension: 0.4,
+                fill: true,
+                pointRadius: 0,
+                spanGaps: false
+            }]
         },
 
-        borderWidth: 1,
+        options: {
 
-        tension: 0.4,
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: false,
 
-        cubicInterpolationMode: "monotone",
-
-        fill: true,
-
-        pointRadius: 0,
-
-        pointHoverRadius: 5,
-
-        pointHoverBackgroundColor: boja,
-
-        spanGaps: false
-
-      }]
-
-    },
-
-    options: {
-
-      responsive: true,
-
-      maintainAspectRatio: false,
-
-      animation: false,
-
-      interaction: {
-        mode: "nearest",
-        axis: "x",
-        intersect: false
-      },
-
-      plugins: {
-
-        legend: {
-          display: false
-        },
-
-        tooltip: {
-
-          backgroundColor: "#0f172a",
-
-          titleColor: "#ffffff",
-
-          bodyColor: "#ffffff",
-
-          borderColor: "#475569",
-
-          borderWidth: 1,
-
-          padding: 12,
-
-          displayColors: false,
-
-          callbacks: {
-
-            title: function(items) {
-
-              return new Date(items[0].parsed.x)
-                .toLocaleString("hr-HR", {
-                  timeZone: "Europe/Zagreb"
-                });
-
+            interaction: {
+                mode: "index",
+                intersect: false
             },
 
-            label: function(context) {
-
-              return naziv + ": " +
-                context.parsed.y.toFixed(1) +
-                " " + jedinica;
-
-            }
-
-          }
-
-        }
-
-      },
-
-      scales: {
-
-        x: {
-
-          type: "linear",
-
-          grid: {
-            color: "#334155"
-          },
-
-          ticks: {
-
-            color: "#94a3b8",
-
-            maxTicksLimit: 8,
-
-            maxRotation: 0,
-
-            callback: function(value) {
-
-              const datum = new Date(value);
-
-              if (razdoblje === 1) {
-
-                return datum.toLocaleTimeString(
-                  "hr-HR", {
-                    timeZone: "Europe/Zagreb",
-                    hour: "2-digit",
-                    minute: "2-digit"
-                  }
-                );
-
-              }
-
-              return datum.toLocaleDateString(
-                "hr-HR", {
-                  timeZone: "Europe/Zagreb",
-                  day: "2-digit",
-                  month: "2-digit"
+            plugins: {
+                legend: {
+                    labels: {
+                        color: "#ffffff"
+                    }
                 }
-              );
+            },
+
+            scales: {
+
+                x: {
+                    ticks: {
+                        color: "#94a3b8",
+                        maxTicksLimit: 10
+                    },
+                    grid: {
+                        color: "#334155"
+                    }
+                },
+
+                y: {
+                    ticks: {
+                        color: "#ffffff"
+                    },
+                    grid: {
+                        color: "#334155"
+                    }
+                }
 
             }
-
-          }
-
-        },
-
-        y: {
-
-          grid: {
-            color: "#334155"
-          },
-
-          ticks: {
-
-            color: "#94a3b8",
-
-            callback: function(value) {
-              return value + " " + jedinica;
-            }
-
-          }
 
         }
-
-      }
-
-    }
-
-  });
-
-}
-
-
-// POSTAVKE BOJA GRAFIKONA
-
-function pokreniGrafove() {
-
-  grafTemperature = napraviGraf(
-    "grafTemp",
-    "Temperatura",
-    "#ffffff",
-    "°C"
-  );
-
-  grafTlaka = napraviGraf(
-    "grafTlak",
-    "Atmosferski tlak",
-    "#38bdf8",
-    "hPa"
-  );
-
-}
-
-
-// UCITAVANJE POVIJESTI MJERENJA
-
-async function ucitajGrafove() {
-
-  const zahtjev = ++zahtjevGrafa;
-  const dani = razdoblje;
-
-  try {
-
-    let adresa =
-      `${baza}/feeds.json?days=${dani}`;
-
-    if (dani === 7) {
-      adresa += "&average=15";
-    }
-
-    if (dani === 30) {
-      adresa += "&average=60";
-    }
-
-    const podaci = await dohvati(adresa);
-
-    if (zahtjev !== zahtjevGrafa) return;
-
-    const kraj = Date.now();
-
-    const pocetak =
-      kraj - dani * 24 * 60 * 60 * 1000;
-
-    const mjerenja = podaci.feeds
-      .filter(x => {
-        const t = Date.parse(x.created_at);
-        return t >= pocetak && t <= kraj;
-      })
-      .sort((a, b) =>
-        Date.parse(a.created_at) -
-        Date.parse(b.created_at)
-      );
-
-    grafTemperature.data.datasets[0].data =
-      mjerenja.map(x => ({
-        x: Date.parse(x.created_at),
-        y: broj(x.field1)
-      }));
-
-    grafTlaka.data.datasets[0].data =
-      mjerenja.map(x => ({
-        x: Date.parse(x.created_at),
-        y: broj(x.field2)
-      }));
-
-    grafTemperature.options.scales.x.min = pocetak;
-    grafTemperature.options.scales.x.max = kraj;
-
-    grafTlaka.options.scales.x.min = pocetak;
-    grafTlaka.options.scales.x.max = kraj;
-
-    grafTemperature.update();
-    grafTlaka.update();
-
-    document.getElementById("grafStatus")
-      .textContent = mjerenja.length === 0
-      ? "Nema mjerenja za odabrano razdoblje."
-      : dani === 7
-        ? "Prikaz 15-minutnih prosjeka"
-        : dani === 30
-          ? "Prikaz jednosatnih prosjeka"
-          : "Prikaz pojedinačnih mjerenja";
-
-  } catch (greska) {
-
-    if (zahtjev !== zahtjevGrafa) return;
-
-    document.getElementById("grafStatus")
-      .textContent = "Greška pri učitavanju grafikona";
-
-    console.error(greska);
-  }
-}
-
-
-// PROMJENA VREMENSKOG RAZDOBLJA
-
-function promijeniRazdoblje(dani) {
-
-  razdoblje = dani;
-
-  document.querySelectorAll("button[data-dani]")
-    .forEach(button => {
-
-      button.classList.toggle(
-        "aktivno",
-        Number(button.dataset.dani) === dani
-      );
 
     });
 
-  if (grafTemperature && grafTlaka) {
+}
+
+// Učitavanje povijesnih mjerenja
+
+async function ucitajGrafove() {
+
+    try {
+
+        const interval = period === 1 ? 10 :
+                         period === 7 ? 60 : 240;
+
+        const odgovor = await fetch(
+            `${api}.json?days=${period}&average=${interval}`
+        );
+
+        if (!odgovor.ok) throw new Error();
+
+        const podaci = await odgovor.json();
+
+        const oznake = [];
+        const temperature = [];
+        const tlakovi = [];
+
+        podaci.feeds.forEach(f => {
+
+            const t = broj(f[poljeTemperature]);
+            const p = broj(f[poljeTlaka]);
+
+            oznake.push(
+                new Date(f.created_at).toLocaleString(
+                    "hr-HR", {
+                        timeZone: "Europe/Zagreb",
+                        day: "2-digit",
+                        month: "2-digit",
+                        hour: "2-digit",
+                        minute: "2-digit"
+                    }
+                )
+            );
+
+            temperaturesValid = Number.isFinite(t);
+
+            temperatureDodaj(
+                temperaturesValid ? t : null
+            );
+
+            tlakovi.push(
+                Number.isFinite(p) && temperaturesValid
+                ? Number(korigirajTlak(p, t).toFixed(2))
+                : null
+            );
+
+        });
+
+        function temperatureDodaj(v) {
+            temperaturePush(v);
+        }
+
+        function temperaturePush(v) {
+            temperatureArray().push(v);
+        }
+
+        function temperatureArray() {
+            return temperatureReference;
+        }
+
+        const temperatureReference = temperatureDummy();
+
+        function temperatureDummy() {
+            return [];
+        }
+
+        if (grafTemperatura) grafTemperatura.destroy();
+        if (grafTlak) grafTlak.destroy();
+
+        grafTemperatura = napraviGraf(
+            "grafTemperatura",
+            oznake,
+            temperature,
+            "Temperatura (°C)",
+            "#ffffff",
+            "rgba(255,255,255,0.12)"
+        );
+
+        grafTlak = napraviGraf(
+            "grafTlak",
+            oznake,
+            tlakovi,
+            "Tlak na razini mora (hPa)",
+            "#38bdf8",
+            "rgba(56,189,248,0.15)"
+        );
+
+    } catch (greska) {
+
+        console.log("Greška učitavanja grafikona", greska);
+
+    }
+
+}
+
+// Odabir vremenskog razdoblja
+
+function promijeniPeriod(dani) {
+    period = dani;
     ucitajGrafove();
-  }
-
 }
 
+// Pokretanje stranice
 
-// AUTOMATSKO OSVJEZAVANJE
-
-osvjezi();
+trenutnoStanje();
 dnevnaStatistika();
+ucitajGrafove();
 
-setInterval(osvjezi, 15000);
+// Automatsko osvježavanje
+
+setInterval(trenutnoStanje, 15000);
 setInterval(dnevnaStatistika, 60000);
-
-try {
-
-  pokreniGrafove();
-  ucitajGrafove();
-
-  setInterval(ucitajGrafove, 60000);
-
-} catch (greska) {
-
-  document.getElementById("grafStatus")
-    .textContent = "Chart.js nije učitan.";
-
-  console.error(greska);
-}
+setInterval(ucitajGrafove, 60000);
 
 </script>
 
